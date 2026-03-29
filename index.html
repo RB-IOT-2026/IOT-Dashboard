@@ -3,7 +3,6 @@
 <head>
   <title>Dashboard ESP32 IoT</title>
 
-  <!-- MQTT Paho Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 
   <style>
@@ -21,11 +20,18 @@
       font-size: 24px;
     }
 
+    .container {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
     .card {
       background: #1e293b;
-      margin: 20px auto;
       padding: 20px;
-      width: 260px;
+      width: 200px;
       border-radius: 15px;
       box-shadow: 0 0 12px rgba(0,0,0,0.4);
     }
@@ -46,53 +52,51 @@
 
 <body>
 
-<h1>📡 Monitoring ESP32 IoT</h1>
+<h1>📡 Monitoring ESP32 IoT Dashboard</h1>
 
-<div class="card">
-  <h3>Sensor 1</h3>
-  <div class="value" id="s1">-</div>
-</div>
+<div class="container">
+  <div class="card">
+    <h3>Sensor 1</h3>
+    <div class="value" id="s1">-</div>
+  </div>
 
-<div class="card">
-  <h3>Sensor 2</h3>
-  <div class="value" id="s2">-</div>
+  <div class="card">
+    <h3>Sensor 2</h3>
+    <div class="value" id="s2">-</div>
+  </div>
 </div>
 
 <div class="status" id="status">Status: Connecting...</div>
 
 <script>
-  // ================= MQTT CLIENT (WSS FIX) =================
+  // ================= MQTT CLIENT FIX =================
   const client = new Paho.MQTT.Client(
     "broker.hivemq.com",
     8884,
+    "/mqtt",
     "webClient-" + Math.random()
   );
 
   // ================= CONNECT =================
   client.connect({
     useSSL: true,
+    cleanSession: true,
+    keepAliveInterval: 30,
 
     onSuccess: function () {
       console.log("MQTT Connected ✅");
+      document.getElementById("status").innerHTML = "Status: Connected ✅";
 
-      document.getElementById("status").innerHTML =
-        "Status: Connected ✅";
-
-      // subscribe topic
       client.subscribe("RB-IOT-0/3");
-
-      console.log("Subscribe: RB-IOT-0/3");
     },
 
     onFailure: function (error) {
       console.log("Connect gagal ❌", error);
-
-      document.getElementById("status").innerHTML =
-        "Status: Failed to Connect ❌";
+      document.getElementById("status").innerHTML = "Status: Failed ❌";
     }
   });
 
-  // ================= RECEIVE MESSAGE =================
+  // ================= RECEIVE DATA =================
   client.onMessageArrived = function (message) {
     console.log("Data masuk:", message.payloadString);
 
@@ -110,12 +114,10 @@
     }
   };
 
-  // ================= CONNECTION LOST =================
+  // ================= DISCONNECT =================
   client.onConnectionLost = function () {
-    console.log("Koneksi terputus ❌");
-
     document.getElementById("status").innerHTML =
-      "Status: Disconnected ❌ (reconnect halaman)";
+      "Status: Disconnected ❌";
   };
 </script>
 
