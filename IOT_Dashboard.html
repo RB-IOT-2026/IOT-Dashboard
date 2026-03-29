@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard ESP32</title>
+
+  <!-- MQTT Library -->
+  <script src="https://unpkg.com/paho-mqtt/mqttws31.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      margin: 20px auto;
+      padding: 20px;
+      width: 250px;
+      border-radius: 15px;
+      box-shadow: 0px 0px 10px rgba(0,0,0,0.5);
+    }
+
+    .value {
+      font-size: 32px;
+      color: #38bdf8;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>Monitoring ESP32 (Device 3)</h1>
+
+<div class="card">
+  <h3>Cool 1</h3>
+  <div class="value" id="s1">-</div>
+</div>
+
+<div class="card">
+  <h3>Cool 2</h3>
+  <div class="value" id="s2">-</div>
+</div>
+
+<script>
+  // ================= MQTT =================
+  const client = new Paho.MQTT.Client(
+    "broker.hivemq.com",
+    8000,
+    "webClient-" + Math.random()
+  );
+
+  // ================= TERIMA DATA =================
+  client.onMessageArrived = function(message) {
+    console.log("Data masuk:", message.payloadString);
+
+    try {
+      const data = JSON.parse(message.payloadString);
+
+      document.getElementById("s1").innerHTML = data.s1 + " °C";
+      document.getElementById("s2").innerHTML = data.s2 + " °C";
+    } catch (e) {
+      console.log("Error parsing JSON:", e);
+    }
+  };
+
+  // ================= CONNECT =================
+  client.connect({
+    onSuccess: function() {
+      console.log("MQTT Connected ✅");
+
+      client.subscribe("RB-IOT-0/3");
+      console.log("Subscribe ke RB-IOT-0/3 ✅");
+    },
+    onFailure: function(error) {
+      console.log("Gagal connect ❌", error);
+    }
+  });
+</script>
+
+</body>
+</html>
