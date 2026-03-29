@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Dashboard ESP32</title>
+  <title>Dashboard ESP32 IoT</title>
 
-  <!-- MQTT Library (WAJIB) -->
+  <!-- MQTT Paho Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 
   <style>
@@ -12,28 +12,32 @@
       background: #0f172a;
       color: white;
       text-align: center;
+      margin: 0;
+      padding: 0;
     }
 
     h1 {
       margin-top: 20px;
+      font-size: 24px;
     }
 
     .card {
       background: #1e293b;
       margin: 20px auto;
       padding: 20px;
-      width: 250px;
+      width: 260px;
       border-radius: 15px;
-      box-shadow: 0px 0px 10px rgba(0,0,0,0.5);
+      box-shadow: 0 0 12px rgba(0,0,0,0.4);
     }
 
     .value {
       font-size: 32px;
       color: #38bdf8;
+      margin-top: 10px;
     }
 
     .status {
-      margin-top: 10px;
+      margin-top: 20px;
       font-size: 14px;
       color: #94a3b8;
     }
@@ -42,7 +46,7 @@
 
 <body>
 
-<h1>Monitoring ESP32 (Device 3)</h1>
+<h1>📡 Monitoring ESP32 IoT</h1>
 
 <div class="card">
   <h3>Sensor 1</h3>
@@ -57,47 +61,61 @@
 <div class="status" id="status">Status: Connecting...</div>
 
 <script>
-  // ================= MQTT =================
+  // ================= MQTT CLIENT (WSS FIX) =================
   const client = new Paho.MQTT.Client(
     "broker.hivemq.com",
-    8000,
+    8884,
     "webClient-" + Math.random()
   );
 
-  // ================= KETIKA CONNECT =================
+  // ================= CONNECT =================
   client.connect({
-    onSuccess: function() {
-      console.log("MQTT Connected ✅");
-      document.getElementById("status").innerHTML = "Status: Connected ✅";
+    useSSL: true,
 
+    onSuccess: function () {
+      console.log("MQTT Connected ✅");
+
+      document.getElementById("status").innerHTML =
+        "Status: Connected ✅";
+
+      // subscribe topic
       client.subscribe("RB-IOT-0/3");
-      console.log("Subscribe ke RB-IOT-0/3 ✅");
+
+      console.log("Subscribe: RB-IOT-0/3");
     },
-    onFailure: function(error) {
-      console.log("Gagal connect ❌", error);
-      document.getElementById("status").innerHTML = "Status: Gagal Connect ❌";
+
+    onFailure: function (error) {
+      console.log("Connect gagal ❌", error);
+
+      document.getElementById("status").innerHTML =
+        "Status: Failed to Connect ❌";
     }
   });
 
-  // ================= TERIMA DATA =================
-  client.onMessageArrived = function(message) {
+  // ================= RECEIVE MESSAGE =================
+  client.onMessageArrived = function (message) {
     console.log("Data masuk:", message.payloadString);
 
     try {
       const data = JSON.parse(message.payloadString);
 
-      document.getElementById("s1").innerHTML = data.s1 + " °C";
-      document.getElementById("s2").innerHTML = data.s2 + " °C";
+      document.getElementById("s1").innerHTML =
+        (data.s1 ?? "-") + " °C";
+
+      document.getElementById("s2").innerHTML =
+        (data.s2 ?? "-") + " °C";
 
     } catch (e) {
-      console.log("Error parsing JSON ❌", e);
+      console.log("JSON error ❌", e);
     }
   };
 
-  // ================= HANDLE DISCONNECT =================
-  client.onConnectionLost = function(responseObject) {
+  // ================= CONNECTION LOST =================
+  client.onConnectionLost = function () {
     console.log("Koneksi terputus ❌");
-    document.getElementById("status").innerHTML = "Status: Disconnect ❌";
+
+    document.getElementById("status").innerHTML =
+      "Status: Disconnected ❌ (reconnect halaman)";
   };
 </script>
 
